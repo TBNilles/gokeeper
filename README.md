@@ -20,7 +20,7 @@
 
 ```bash
 # Clone the project to your GolandProjects directory
-cp -r gokeeper C:\Users\Thomas\OneDrive\Documents\GolandProjects\
+cp -r gokeeper (https://github.com/TBNilles/gokeeper)
 
 cd gokeeper
 go mod tidy
