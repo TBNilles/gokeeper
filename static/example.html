@@ -1,0 +1,603 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoKeeper Authentication Example</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 10px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.1);
+            overflow: hidden;
+        }
+
+        .header {
+            background: #4a5568;
+            color: white;
+            padding: 30px;
+            text-align: center;
+        }
+
+        .header h1 {
+            margin: 0;
+            font-size: 2.5em;
+            font-weight: 300;
+        }
+
+        .header p {
+            margin: 10px 0 0 0;
+            opacity: 0.8;
+        }
+
+        .content {
+            padding: 30px;
+        }
+
+        .section {
+            margin-bottom: 30px;
+            padding: 20px;
+            border-radius: 8px;
+            background: #f8f9fa;
+            border-left: 4px solid #667eea;
+        }
+
+        .section h2 {
+            margin-top: 0;
+            color: #4a5568;
+        }
+
+        .form-group {
+            margin-bottom: 20px;
+        }
+
+        label {
+            display: block;
+            margin-bottom: 5px;
+            font-weight: 500;
+            color: #4a5568;
+        }
+
+        input[type="text"], 
+        input[type="password"], 
+        select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e2e8f0;
+            border-radius: 6px;
+            font-size: 16px;
+            transition: border-color 0.3s;
+        }
+
+        input[type="text"]:focus, 
+        input[type="password"]:focus, 
+        select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .btn {
+            background: #667eea;
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 16px;
+            font-weight: 500;
+            transition: background 0.3s;
+            margin-right: 10px;
+            margin-bottom: 10px;
+        }
+
+        .btn:hover {
+            background: #5a67d8;
+        }
+
+        .btn.danger {
+            background: #e53e3e;
+        }
+
+        .btn.danger:hover {
+            background: #c53030;
+        }
+
+        .btn.success {
+            background: #38a169;
+        }
+
+        .btn.success:hover {
+            background: #2f855a;
+        }
+
+        .status {
+            padding: 15px;
+            border-radius: 6px;
+            margin: 15px 0;
+            font-weight: 500;
+        }
+
+        .status.success {
+            background: #c6f6d5;
+            color: #2f855a;
+            border: 1px solid #9ae6b4;
+        }
+
+        .status.error {
+            background: #fed7d7;
+            color: #c53030;
+            border: 1px solid #fc8181;
+        }
+
+        .status.info {
+            background: #bee3f8;
+            color: #3182ce;
+            border: 1px solid #90cdf4;
+        }
+
+        .user-info {
+            background: #e6fffa;
+            border: 1px solid #81e6d9;
+            padding: 15px;
+            border-radius: 6px;
+            margin: 15px 0;
+        }
+
+        .user-info h3 {
+            margin-top: 0;
+            color: #234e52;
+        }
+
+        .user-info p {
+            margin: 5px 0;
+        }
+
+        .roles {
+            display: flex;
+            gap: 5px;
+            flex-wrap: wrap;
+            margin-top: 10px;
+        }
+
+        .role-badge {
+            background: #667eea;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 500;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        .demo-controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin: 20px 0;
+        }
+
+        .resource-test {
+            padding: 15px;
+            border-radius: 6px;
+            border: 2px solid #e2e8f0;
+            text-align: center;
+        }
+
+        .resource-test.allowed {
+            border-color: #38a169;
+            background: #f0fff4;
+        }
+
+        .resource-test.denied {
+            border-color: #e53e3e;
+            background: #fff5f5;
+        }
+
+        .loading {
+            opacity: 0.6;
+            pointer-events: none;
+        }
+
+        .footer {
+            background: #f7fafc;
+            padding: 20px 30px;
+            border-top: 1px solid #e2e8f0;
+            text-align: center;
+            color: #718096;
+            font-size: 14px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔐 GoKeeper</h1>
+            <p>Authentication & Authorization Demo</p>
+        </div>
+
+        <div class="content">
+            <!-- Authentication Section -->
+            <div class="section" id="auth-section">
+                <h2>Authentication</h2>
+                <div class="form-group">
+                    <label for="username">Username:</label>
+                    <input type="text" id="username" placeholder="Try 'admin' or 'user'" value="admin">
+                </div>
+                <div class="form-group">
+                    <label for="password">Password:</label>
+                    <input type="password" id="password" placeholder="Any password works in demo mode" value="password">
+                </div>
+                <button class="btn" id="login-btn">Login</button>
+                <button class="btn danger" id="logout-btn">Logout</button>
+                <div id="auth-status"></div>
+            </div>
+
+            <!-- User Information Section -->
+            <div class="section hidden" id="user-section">
+                <h2>User Information</h2>
+                <div class="user-info" id="user-info"></div>
+            </div>
+
+            <!-- Resource Access Testing Section -->
+            <div class="section hidden" id="resource-section">
+                <h2>Resource Access Testing</h2>
+                <p>Test different resource access controls based on your roles:</p>
+                
+                <div class="form-group">
+                    <label for="custom-resource">Test Custom Resource:</label>
+                    <select id="custom-resource">
+                        <option value="admin">Admin Resource</option>
+                        <option value="user">User Resource</option>
+                        <option value="public">Public Resource</option>
+                    </select>
+                    <button class="btn" id="test-resource-btn">Test Access</button>
+                </div>
+
+                <div class="demo-controls">
+                    <div class="resource-test" id="admin-access">
+                        <h4>Admin Panel</h4>
+                        <p>Requires: admin role</p>
+                        <div class="status" id="admin-status">Testing...</div>
+                    </div>
+                    
+                    <div class="resource-test" id="user-access">
+                        <h4>User Dashboard</h4>
+                        <p>Requires: user role</p>
+                        <div class="status" id="user-status">Testing...</div>
+                    </div>
+                    
+                    <div class="resource-test" id="public-access">
+                        <h4>Public Content</h4>
+                        <p>No requirements</p>
+                        <div class="status" id="public-status">Testing...</div>
+                    </div>
+                </div>
+
+                <div id="resource-test-result"></div>
+            </div>
+
+            <!-- Session Management Section -->
+            <div class="section">
+                <h2>Session Management</h2>
+                <button class="btn" id="validate-btn">Validate Session</button>
+                <button class="btn" id="refresh-btn">Refresh User Info</button>
+                <div id="session-status"></div>
+            </div>
+
+            <!-- API Examples Section -->
+            <div class="section">
+                <h2>API Examples</h2>
+                <p>Click these buttons to see the JavaScript API in action:</p>
+                
+                <button class="btn" id="show-roles-btn">Show My Roles</button>
+                <button class="btn" id="check-admin-btn">Check Admin Role</button>
+                <button class="btn success" id="demo-auto-auth-btn">Demo Auto-Authentication</button>
+                
+                <div id="api-result"></div>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>GoKeeper - Secure Authentication Wrapper for Go & JavaScript</p>
+            <p>Demo uses mock Keycloak service. In production, configure with real Keycloak instance.</p>
+        </div>
+    </div>
+
+    <!-- Load GoKeeper JavaScript Class -->
+    <script src="/static/gokeeper.js"></script>
+    
+    <script>
+        // Initialize GoKeeper
+        const auth = new GoKeeper();
+        
+        // Set up event listeners for auth events
+        auth.on('login', (user) => {
+            console.log('User logged in:', user);
+            updateUI();
+        });
+
+        auth.on('logout', () => {
+            console.log('User logged out');
+            updateUI();
+        });
+
+        auth.on('session-expired', () => {
+            console.log('Session expired');
+            showStatus('auth-status', 'Session expired. Please log in again.', 'error');
+            updateUI();
+        });
+
+        auth.on('auth-required', () => {
+            console.log('Authentication required');
+            showStatus('auth-status', 'Please log in to continue.', 'info');
+        });
+
+        // DOM element references
+        const elements = {
+            loginBtn: document.getElementById('login-btn'),
+            logoutBtn: document.getElementById('logout-btn'),
+            validateBtn: document.getElementById('validate-btn'),
+            refreshBtn: document.getElementById('refresh-btn'),
+            testResourceBtn: document.getElementById('test-resource-btn'),
+            showRolesBtn: document.getElementById('show-roles-btn'),
+            checkAdminBtn: document.getElementById('check-admin-btn'),
+            demoAutoAuthBtn: document.getElementById('demo-auto-auth-btn'),
+            usernameInput: document.getElementById('username'),
+            passwordInput: document.getElementById('password'),
+            customResourceSelect: document.getElementById('custom-resource'),
+            userSection: document.getElementById('user-section'),
+            resourceSection: document.getElementById('resource-section'),
+            userInfo: document.getElementById('user-info')
+        };
+
+        // Event listeners
+        elements.loginBtn.addEventListener('click', login);
+        elements.logoutBtn.addEventListener('click', logout);
+        elements.validateBtn.addEventListener('click', validateSession);
+        elements.refreshBtn.addEventListener('click', refreshUserInfo);
+        elements.testResourceBtn.addEventListener('click', testCustomResource);
+        elements.showRolesBtn.addEventListener('click', showRoles);
+        elements.checkAdminBtn.addEventListener('click', checkAdminRole);
+        elements.demoAutoAuthBtn.addEventListener('click', demoAutoAuth);
+
+        // Login function
+        async function login() {
+            const username = elements.usernameInput.value;
+            const password = elements.passwordInput.value;
+
+            if (!username || !password) {
+                showStatus('auth-status', 'Please enter username and password', 'error');
+                return;
+            }
+
+            showLoading(elements.loginBtn, true);
+            showStatus('auth-status', 'Authenticating...', 'info');
+
+            const success = await auth.authenticate(username, password);
+            
+            showLoading(elements.loginBtn, false);
+
+            if (success) {
+                showStatus('auth-status', 'Login successful!', 'success');
+                updateUI();
+                testResourceAccess();
+            } else {
+                showStatus('auth-status', 'Login failed. Please check your credentials.', 'error');
+            }
+        }
+
+        // Logout function
+        async function logout() {
+            showLoading(elements.logoutBtn, true);
+            
+            await auth.logout();
+            
+            showLoading(elements.logoutBtn, false);
+            showStatus('auth-status', 'Logged out successfully', 'success');
+            updateUI();
+        }
+
+        // Validate session function
+        async function validateSession() {
+            showLoading(elements.validateBtn, true);
+            
+            const isValid = await auth.validateSession();
+            
+            showLoading(elements.validateBtn, false);
+            
+            if (isValid) {
+                showStatus('session-status', 'Session is valid', 'success');
+                updateUI();
+            } else {
+                showStatus('session-status', 'Session is invalid or expired', 'error');
+                updateUI();
+            }
+        }
+
+        // Refresh user info function
+        async function refreshUserInfo() {
+            showLoading(elements.refreshBtn, true);
+            
+            await auth.validateSession();
+            
+            showLoading(elements.refreshBtn, false);
+            showStatus('session-status', 'User info refreshed', 'success');
+            updateUI();
+        }
+
+        // Test custom resource function
+        async function testCustomResource() {
+            const resource = elements.customResourceSelect.value;
+            
+            showLoading(elements.testResourceBtn, true);
+            
+            const hasAccess = await auth.resourceAuthenticate(resource, 'read');
+            
+            showLoading(elements.testResourceBtn, false);
+            
+            const message = hasAccess 
+                ? `✅ Access granted to ${resource} resource`
+                : `❌ Access denied to ${resource} resource`;
+            
+            const statusType = hasAccess ? 'success' : 'error';
+            showStatus('resource-test-result', message, statusType);
+        }
+
+        // Show roles function
+        function showRoles() {
+            if (auth.isAuthenticated && auth.user) {
+                const roles = auth.user.roles.join(', ') || 'No roles assigned';
+                showStatus('api-result', `Your roles: ${roles}`, 'info');
+            } else {
+                showStatus('api-result', 'Please log in first', 'error');
+            }
+        }
+
+        // Check admin role function
+        function checkAdminRole() {
+            if (auth.isAuthenticated) {
+                const isAdmin = auth.hasRole('admin');
+                const message = isAdmin 
+                    ? '✅ You have admin privileges'
+                    : '❌ You do not have admin privileges';
+                const statusType = isAdmin ? 'success' : 'error';
+                showStatus('api-result', message, statusType);
+            } else {
+                showStatus('api-result', 'Please log in first', 'error');
+            }
+        }
+
+        // Demo auto authentication
+        async function demoAutoAuth() {
+            showLoading(elements.demoAutoAuthBtn, true);
+            
+            const isAuthenticated = await auth.autoAuthenticate();
+            
+            showLoading(elements.demoAutoAuthBtn, false);
+            
+            if (isAuthenticated) {
+                showStatus('api-result', 'Auto-authentication successful!', 'success');
+            } else {
+                showStatus('api-result', 'No valid session found. Please log in.', 'info');
+            }
+        }
+
+        // Test resource access for different resources
+        async function testResourceAccess() {
+            const resources = [
+                { name: 'admin', elementId: 'admin-access', statusId: 'admin-status' },
+                { name: 'user', elementId: 'user-access', statusId: 'user-status' },
+                { name: 'public', elementId: 'public-access', statusId: 'public-status' }
+            ];
+
+            for (const resource of resources) {
+                const hasAccess = await auth.resourceAuthenticate(resource.name, 'read');
+                const element = document.getElementById(resource.elementId);
+                const statusElement = document.getElementById(resource.statusId);
+                
+                if (hasAccess) {
+                    element.classList.add('allowed');
+                    element.classList.remove('denied');
+                    statusElement.className = 'status success';
+                    statusElement.textContent = '✅ Access Granted';
+                } else {
+                    element.classList.add('denied');
+                    element.classList.remove('allowed');
+                    statusElement.className = 'status error';
+                    statusElement.textContent = '❌ Access Denied';
+                }
+            }
+        }
+
+        // Update UI based on authentication state
+        function updateUI() {
+            if (auth.isAuthenticated && auth.user) {
+                // Show user information
+                elements.userSection.classList.remove('hidden');
+                elements.resourceSection.classList.remove('hidden');
+                
+                // Update user info display
+                const user = auth.user;
+                elements.userInfo.innerHTML = `
+                    <h3>Welcome, ${user.first_name} ${user.last_name}!</h3>
+                    <p><strong>Username:</strong> ${user.username}</p>
+                    <p><strong>Email:</strong> ${user.email}</p>
+                    <p><strong>User ID:</strong> ${user.id}</p>
+                    <p><strong>Roles:</strong></p>
+                    <div class="roles">
+                        ${user.roles.map(role => `<span class="role-badge">${role}</span>`).join('')}
+                    </div>
+                `;
+                
+                // Update button states
+                elements.loginBtn.textContent = 'Re-authenticate';
+            } else {
+                // Hide user information
+                elements.userSection.classList.add('hidden');
+                elements.resourceSection.classList.add('hidden');
+                elements.loginBtn.textContent = 'Login';
+            }
+        }
+
+        // Utility function to show status messages
+        function showStatus(elementId, message, type = 'info') {
+            const element = document.getElementById(elementId);
+            element.className = `status ${type}`;
+            element.textContent = message;
+            element.style.display = 'block';
+        }
+
+        // Utility function to show loading state
+        function showLoading(button, isLoading) {
+            if (isLoading) {
+                button.classList.add('loading');
+                button.disabled = true;
+                button.dataset.originalText = button.textContent;
+                button.textContent = 'Loading...';
+            } else {
+                button.classList.remove('loading');
+                button.disabled = false;
+                button.textContent = button.dataset.originalText || button.textContent;
+            }
+        }
+
+        // Initialize UI on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            updateUI();
+            
+            // Auto-validate session on page load
+            setTimeout(async () => {
+                await auth.validateSession();
+                updateUI();
+                if (auth.isAuthenticated) {
+                    testResourceAccess();
+                }
+            }, 100);
+        });
+
+        // Keyboard shortcuts
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter') {
+                const activeElement = document.activeElement;
+                if (activeElement === elements.usernameInput || activeElement === elements.passwordInput) {
+                    login();
+                }
+            }
+        });
+    </script>
+</body>
+</html>

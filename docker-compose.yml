@@ -1,0 +1,110 @@
+version: '3.8'
+
+services:
+  # GoKeeper application
+  gokeeper:
+    build: .
+    ports:
+      - "8081:8081"
+    environment:
+      - KEYCLOAK_URL=http://keycloak:8080
+      - KEYCLOAK_REALM=gokeeper
+      - KEYCLOAK_CLIENT_ID=gokeeper-app
+      - KEYCLOAK_CLIENT_SECRET=gokeeper-secret
+      - SERVER_HOST=0.0.0.0
+      - SERVER_PORT=8081
+      - COOKIE_DOMAIN=localhost
+      - COOKIE_SECURE=false
+      - JWT_SECRET=development-secret-key-change-in-production
+      - DEBUG=true
+    depends_on:
+      keycloak:
+        condition: service_healthy
+    networks:
+      - gokeeper-network
+
+  # Keycloak for authentication
+  keycloak:
+    image: quay.io/keycloak/keycloak:23.0
+    command: start-dev
+    environment:
+      - KEYCLOAK_ADMIN=admin
+      - KEYCLOAK_ADMIN_PASSWORD=admin
+      - KC_DB=h2
+      - KC_HOSTNAME=localhost
+      - KC_HOSTNAME_PORT=8080
+      - KC_HOSTNAME_STRICT=false
+      - KC_HOSTNAME_STRICT_HTTPS=false
+      - KC_HTTP_ENABLED=true
+    ports:
+      - "8080:8080"
+    volumes:
+      - keycloak_data:/opt/keycloak/data
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/realms/master"]
+      interval: 30s
+      timeout: 10s
+      retries: 5
+      start_period: 60s
+    networks:
+      - gokeeper-network
+
+  # PostgreSQL database (alternative to H2 for production)
+  postgres:
+    image: postgres:15
+    environment:
+      - POSTGRES_DB=keycloak
+      - POSTGRES_USER=keycloak
+      - POSTGRES_PASSWORD=password
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    networks:
+      - gokeeper-network
+    profiles:
+      - production
+
+  # Keycloak with PostgreSQL (production setup)
+  keycloak-prod:
+    image: quay.io/keycloak/keycloak:23.0
+    command: start
+    environment:
+      - KEYCLOAK_ADMIN=admin
+      - KEYCLOAK_ADMIN_PASSWORD=admin
+      - KC_DB=postgres
+      - KC_DB_URL=jdbc:postgresql://postgres:5432/keycloak
+      - KC_DB_USERNAME=keycloak
+      - KC_DB_PASSWORD=password
+      - KC_HOSTNAME=localhost
+      - KC_PROXY=edge
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_started
+    networks:
+      - gokeeper-network
+    profiles:
+      - production
+
+  # Redis for session storage (optional)
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+    volumes:
+      - redis_data:/data
+    networks:
+      - gokeeper-network
+    profiles:
+      - cache
+
+networks:
+  gokeeper-network:
+    driver: bridge
+
+volumes:
+  keycloak_data:
+  postgres_data:
+  redis_data:
